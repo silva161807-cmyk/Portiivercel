@@ -1,0 +1,331 @@
+PROJETO: PLAYER DE MÚSICA GRÁTIS COM REACT
+
+1. CRIAR O PROJETO
+npm create vite@latest player-musica -- --template react
+cd player-musica
+npm install react-icons
+
+2. ARQUIVOS DO PROJETO
+
+src/index.css
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #121212;
+  color: #fff;
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+header {
+  text-align: center;
+  padding: 20px 0;
+  border-bottom: 1px solid #333;
+  margin-bottom: 30px;
+}
+
+header h1 {
+  color: #1DB954;
+  font-size: 2.5rem;
+}
+
+.busca {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 30px;
+  justify-content: center;
+}
+
+.busca input {
+  padding: 12px 20px;
+  width: 400px;
+  border-radius: 25px;
+  border: none;
+  background: #282828;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.busca button {
+  padding: 12px 25px;
+  border-radius: 25px;
+  border: none;
+  background: #1DB954;
+  color: #000;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.busca button:hover {
+  background: #1ed760;
+}
+
+.musicas-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 100px;
+}
+
+.card-musica {
+  background: #181818;
+  padding: 15px;
+  border-radius: 8px;
+  transition: 0.3s;
+  cursor: pointer;
+}
+
+.card-musica:hover {
+  background: #282828;
+}
+
+.card-musica img {
+  width: 100%;
+  border-radius: 5px;
+  margin-bottom: 10px;
+}
+
+.card-musica h3 {
+  font-size: 1rem;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-musica p {
+  font-size: 0.85rem;
+  color: #b3b3b3;
+  margin-bottom: 10px;
+}
+
+.player {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #181818;
+  padding: 15px 30px;
+  border-top: 1px solid #333;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.player img {
+  width: 60px;
+  height: 60px;
+  border-radius: 5px;
+}
+
+.player-info {
+  flex: 1;
+}
+
+.player-info h4 {
+  font-size: 1rem;
+}
+
+.player-info p {
+  font-size: 0.85rem;
+  color: #b3b3b3;
+}
+
+.player audio {
+  width: 400px;
+  height: 35px;
+}
+
+.loading {
+  text-align: center;
+  padding: 40px;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 768px) {
+  .busca input {
+    width: 100%;
+  }
+  
+  .player {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .player audio {
+    width: 100%;
+  }
+}
+
+src/components/Busca.jsx
+import { useState } from 'react'
+
+function Busca({ onBuscar }) {
+  const [termo, setTermo] = useState('')
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (termo.trim()) {
+      onBuscar(termo)
+    }
+  }
+
+  return (
+    <form className="busca" onSubmit={handleSubmit}>
+      <input
+        type="text"
+        placeholder="Busque por artista ou música..."
+        value={termo}
+        onChange={(e) => setTermo(e.target.value)}
+      />
+      <button type="submit">Buscar</button>
+    </form>
+  )
+}
+
+export default Busca
+
+src/components/ListaMusicas.jsx
+function ListaMusicas({ musicas, onSelecionar }) {
+  if (musicas.length === 0) {
+    return <p className="loading">Busque por uma música ou artista acima</p>
+  }
+
+  return (
+    <div className="musicas-container">
+      {musicas.map((musica) => (
+        <div 
+          className="card-musica" 
+          key={musica.trackId}
+          onClick={() => onSelecionar(musica)}
+        >
+          <img src={musica.artworkUrl100.replace('100x100', '300x300')} alt={musica.trackName} />
+          <h3>{musica.trackName}</h3>
+          <p>{musica.artistName}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export default ListaMusicas
+
+src/components/Player.jsx
+function Player({ musicaAtual }) {
+  if (!musicaAtual) return null
+
+  return (
+    <div className="player">
+      <img src={musicaAtual.artworkUrl60} alt={musicaAtual.trackName} />
+      <div className="player-info">
+        <h4>{musicaAtual.trackName}</h4>
+        <p>{musicaAtual.artistName}</p>
+      </div>
+      <audio controls autoPlay src={musicaAtual.previewUrl}>
+        Seu navegador não suporta o player de áudio.
+      </audio>
+    </div>
+  )
+}
+
+export default Player
+
+src/App.jsx
+import { useState } from 'react'
+import Busca from './components/Busca'
+import ListaMusicas from './components/ListaMusicas'
+import Player from './components/Player'
+import './index.css'
+
+function App() {
+  const [musicas, setMusicas] = useState([])
+  const [musicaAtual, setMusicaAtual] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  const buscarMusicas = async (termo) => {
+    setLoading(true)
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${termo}&entity=song&limit=20`)
+      const data = await res.json()
+      setMusicas(data.results)
+    } catch (error) {
+      console.error("Erro ao buscar músicas:", error)
+    }
+    setLoading(false)
+  }
+
+  return (
+    <div className="app">
+      <header>
+        <h1>Free Music Player</h1>
+        <p>Previews de 30s grátis via iTunes API</p>
+      </header>
+      
+      <main>
+        <Busca onBuscar={buscarMusicas} />
+        
+        {loading ? (
+          <p className="loading">Carregando...</p>
+        ) : (
+          <ListaMusicas 
+            musicas={musicas} 
+            onSelecionar={setMusicaAtual} 
+          />
+        )}
+      </main>
+
+      <Player musicaAtual={musicaAtual} />
+    </div>
+  )
+}
+
+export default App
+
+3. TESTAR LOCAL
+npm run dev
+
+4. SUBIR NO GITHUB
+git init
+git add .
+git commit -m "Player de musica com React - iTunes API"
+git branch -M main
+git remote add origin https://github.com/SEU-USUARIO/player-musica.git
+git push -u origin main
+
+Link 1: https://github.com/SEU-USUARIO/player-musica
+
+5. PUBLICAR NA VERCEL
+1. Entra em vercel.com e faz login com GitHub
+2. Add New > Project > Import do repositório player-musica
+3. Framework Preset: Vite
+4. Build Command: npm run build
+5. Output Directory: dist
+6. Deploy
+
+Link 2: https://player-musica-seu-usuario.vercel.app
+
+6. PDF PARA ENTREGA
+Atividade: Player de Música com React
+
+Aluno: Francisco das Chagas Silva
+
+Requisitos Atendidos:
+1. Componentização: Implementados os componentes Busca.jsx, ListaMusicas.jsx e Player.jsx
+2. Renderização de dados: Array 'musicas' renderizado dinamicamente com .map() no componente ListaMusicas.jsx
+3. Versionamento: Projeto enviado para repositório público no GitHub
+4. Publicação: Projeto publicado na Vercel com integração contínua ao GitHub
+
+Links para Avaliação:
+- Repositório GitHub: https://github.com/SEU-USUARIO/player-musica
+- Site Publicado Vercel: https://player-musica-seu-usuario.vercel.app
+
+OBS: Troca SEU-USUARIO pelos seus links reais antes de gerar o PDF. Usa previews de 30s da API do iTunes, 100% grátis e legal para portfólio.
